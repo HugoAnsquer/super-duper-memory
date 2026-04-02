@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LBX Top 500" />
+  <meta name="theme-color" content="#0f1c1a" />
+  <title>Letterboxd Top 500</title>
+
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Apple touch icon inline via data URI (vert Letterboxd) -->
+
+  <link rel="apple-touch-icon" href="icon.png" />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: #1a1a1a;
+      font-family: Georgia, serif;
+      color: #e8e0d0;
+      min-height: 100vh;
+      overscroll-behavior: none;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: linear-gradient(135deg, #0f1c1a 0%, #1a2e2a 60%, #0d1810 100%);
+      border-bottom: 1px solid #2a4a40;
+      padding: 52px 16px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0,0,0,.5);
+    }
+
+    .badge {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      font-family: monospace;
+      margin-bottom: 6px;
+    }
+    .badge span { color: #00e054; }
+    .badge small { color: #8a9a8a; }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 400;
+      color: #fff;
+      letter-spacing: -.5px;
+      margin-bottom: 16px;
+    }
+
+    /* Progress */
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .progress-row span { color: #8a9a8a; }
+    .progress-row strong { color: #00e054; font-family: monospace; font-weight: 400; }
+
+    .bar-bg {
+      height: 4px;
+      background: #2a2a2a;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00b23e, #00e054);
+      border-radius: 2px;
+      transition: width .3s ease;
+    }
+
+    /* Search */
+    input[type=search], input[type=text] {
+      width: 100%;
+      background: #0d1810;
+      border: 1px solid #2a4a40;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #e8e0d0;
+      font-size: 15px;
+      outline: none;
+      font-family: inherit;
+      margin-bottom: 10px;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    input::placeholder { color: #3a5a4a; }
+
+    /* Filter tabs */
+    .tabs { display: flex; gap: 8px; }
+    .tab {
+      background: transparent;
+      border: 1px solid #2a4a40;
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-family: inherit;
+      color: #8a9a8a;
+      cursor: pointer;
+      transition: all .15s;
+      letter-spacing: .3px;
+    }
+    .tab.active {
+      background: #00e054;
+      border-color: #00e054;
+      color: #0d1810;
+      font-weight: 700;
+    }
+
+    /* ── LIST ── */
+    #list { padding-bottom: 60px; }
+
+    .film-row {
+      display: flex;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid #1e2e2a;
+      cursor: pointer;
+      transition: background .12s;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .film-row:active { background: rgba(255,255,255,.05); }
+    .film-row.watched { background: rgba(0,224,84,.04); }
+
+    .rank {
+      min-width: 38px;
+      font-size: 11px;
+      font-family: monospace;
+      font-weight: 600;
+      color: #3a5a4a;
+    }
+    .film-row.watched .rank { color: #00b23e; }
+
+    .checkbox {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 2px solid #3a5a4a;
+      background: transparent;
+      margin-right: 12px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .15s;
+    }
+    .film-row.watched .checkbox {
+      background: #00e054;
+      border-color: #00e054;
+    }
+    .checkmark {
+      display: none;
+      width: 12px;
+      height: 9px;
+    }
+    .film-row.watched .checkmark { display: block; }
+
+    .info { flex: 1; min-width: 0; }
+    .title {
+      font-size: 15px;
+      color: #e8e0d0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all .15s;
+    }
+    .film-row.watched .title { color: #6aaa7a; opacity: .7; }
+
+    .year {
+      font-size: 12px;
+      color: #4a6a5a;
+      font-family: monospace;
+    }
+
+    .eye {
+      flex-shrink: 0;
+      opacity: .45;
+      margin-left: 8px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: #3a5a4a;
+      font-size: 14px;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 10px;
+      color: #2a4a3a;
+      letter-spacing: 1px;
+      font-family: monospace;
+      border-top: 1px solid #1e2e2a;
+    }
+  </style>
+
+</head>
+<body>
+
+<div class="header">
+  <div class="badge"><span>LETTERBOXD</span> <small>/ OFFICIAL</small></div>
+  <h1>Top 500 Films</h1>
+
+  <div class="progress-row">
+    <span>Progression</span>
+    <strong id="progress-text">0 / 500 — 0%</strong>
+  </div>
+  <div class="bar-bg"><div class="bar-fill" id="bar" style="width:0%"></div></div>
+
+  <input type="search" id="search" placeholder="Rechercher un film…" autocomplete="off" />
+
+  <div class="tabs">
+    <button class="tab active" data-filter="all">Tous</button>
+    <button class="tab" data-filter="unwatched">À voir</button>
+    <button class="tab" data-filter="watched">Vus ✓</button>
+  </div>
+</div>
+
+<div id="list"></div>
+
+<footer id="footer">LETTERBOXD TOP 500 · MARS 2026 · <span id="footer-count">0</span> FILMS VUS</footer>
+
+<script>
+const FILMS = [
+  {r:1,t:"Harakiri",y:1962},{r:2,t:"The Human Condition III: A Soldier's Prayer",y:1961},{r:3,t:"12 Angry Men",y:1957},{r:4,t:"Come and See",y:1985},{r:5,t:"Seven Samurai",y:1954},{r:6,t:"High and Low",y:1963},{r:7,t:"The Godfather Part II",y:1974},{r:8,t:"The Shawshank Redemption",y:1994},{r:9,t:"The Human Condition I: No Greater Love",y:1959},{r:10,t:"City of God",y:2002},
+  {r:11,t:"The Lord of the Rings: The Return of the King",y:2003},{r:12,t:"Schindler's List",y:1993},{r:13,t:"Yi Yi",y:2000},{r:14,t:"Parasite",y:2019},{r:15,t:"The Godfather",y:1972},{r:16,t:"Ikiru",y:1952},{r:17,t:"Ran",y:1985},{r:18,t:"The Good, the Bad and the Ugly",y:1966},{r:19,t:"Cinema Paradiso",y:1988},{r:20,t:"Le Trou",y:1960},
+  {r:21,t:"La Haine",y:1995},{r:22,t:"A Brighter Summer Day",y:1991},{r:23,t:"Autumn Sonata",y:1978},{r:24,t:"The Dark Knight",y:2008},{r:25,t:"The Human Condition II: Road to Eternity",y:1959},{r:26,t:"Grave of the Fireflies",y:1988},{r:27,t:"Neon Genesis Evangelion: The End of Evangelion",y:1997},{r:28,t:"Woman in the Dunes",y:1964},{r:29,t:"There Will Be Blood",y:2007},{r:30,t:"GoodFellas",y:1990},
+  {r:31,t:"The Battle of Algiers",y:1966},{r:32,t:"The Cranes Are Flying",y:1957},{r:33,t:"I Am Cuba",y:1964},{r:34,t:"Paths of Glory",y:1957},{r:35,t:"Interstellar",y:2014},{r:36,t:"Spirited Away",y:2001},{r:37,t:"Incendies",y:2010},{r:38,t:"Andrei Rublev",y:1966},{r:39,t:"It's a Wonderful Life",y:1946},{r:40,t:"Apocalypse Now",y:1979},
+  {r:41,t:"The Ascent",y:1977},{r:42,t:"The Apartment",y:1960},{r:43,t:"Sunset Boulevard",y:1950},{r:44,t:"Tokyo Story",y:1953},{r:45,t:"The Lord of the Rings: The Two Towers",y:2002},{r:46,t:"The Passion of Joan of Arc",y:1928},{r:47,t:"Sansho the Bailiff",y:1954},{r:48,t:"Whiplash",y:2014},{r:49,t:"Fanny and Alexander",y:1982},{r:50,t:"Portrait of a Lady on Fire",y:2019},
+  {r:51,t:"Mishima: A Life in Four Chapters",y:1985},{r:52,t:"Memories of Murder",y:2003},{r:53,t:"Close-Up",y:1990},{r:54,t:"Red Beard",y:1965},{r:55,t:"The Red Shoes",y:1948},{r:56,t:"Nobody Knows",y:2004},{r:57,t:"Life Is Beautiful",y:1997},{r:58,t:"The Pianist",y:2002},{r:59,t:"Barry Lyndon",y:1975},{r:60,t:"Witness for the Prosecution",y:1957},
+  {r:61,t:"Nights of Cabiria",y:1957},{r:62,t:"Spider-Man: Across the Spider-Verse",y:2023},{r:63,t:"Lawrence of Arabia",y:1962},{r:64,t:"Stalker",y:1979},{r:65,t:"The Empire Strikes Back",y:1980},{r:66,t:"Do the Right Thing",y:1989},{r:67,t:"Eternity and a Day",y:1998},{r:68,t:"A Woman Under the Influence",y:1974},{r:69,t:"Farewell My Concubine",y:1993},{r:70,t:"Spider-Man: Into the Spider-Verse",y:2018},
+  {r:71,t:"The Handmaiden",y:2016},{r:72,t:"Princess Mononoke",y:1997},{r:73,t:"Love Exposure",y:2008},{r:74,t:"Once Upon a Time in the West",y:1968},{r:75,t:"The Lord of the Rings: The Fellowship of the Ring",y:2001},{r:76,t:"Satantango",y:1994},{r:77,t:"The Voice of Hind Rajab",y:2024},{r:78,t:"Persona",y:1966},{r:79,t:"Paper Moon",y:1973},{r:80,t:"An Elephant Sitting Still",y:2018},
+  {r:81,t:"Scenes from a Marriage",y:1973},{r:82,t:"Perfect Blue",y:1997},{r:83,t:"Swing Girls",y:2004},{r:84,t:"In the Mood for Love",y:2000},{r:85,t:"Dune: Part Two",y:2024},{r:86,t:"Where Is the Friend's House?",y:1987},{r:87,t:"Good Will Hunting",y:1997},{r:88,t:"A Separation",y:2011},{r:89,t:"Sherlock Jr.",y:1924},{r:90,t:"Paris, Texas",y:1984},
+  {r:91,t:"Se7en",y:1995},{r:92,t:"Apur Sansar",y:1959},{r:93,t:"One Flew Over the Cuckoo's Nest",y:1975},{r:94,t:"Oldboy",y:2003},{r:95,t:"Chinatown",y:1974},{r:96,t:"All About Eve",y:1950},{r:97,t:"Tokyo Sonata",y:2008},{r:98,t:"Wild Strawberries",y:1957},{r:99,t:"Mulholland Drive",y:2001},{r:100,t:"2001: A Space Odyssey",y:1968},
+  {r:101,t:"Rear Window",y:1954},{r:102,t:"Pather Panchali",y:1955},{r:103,t:"Bicycle Thieves",y:1948},{r:104,t:"Jeanne Dielman, 23 quai du Commerce, 1080 Bruxelles",y:1975},{r:105,t:"My Neighbor Totoro",y:1988},{r:106,t:"Magnolia",y:1999},{r:107,t:"Shoplifters",y:2018},{r:108,t:"Before Sunset",y:2004},{r:109,t:"Rashomon",y:1950},{r:110,t:"The Tree of Life",y:2011},
+  {r:111,t:"Requiem for a Dream",y:2000},{r:112,t:"Pulp Fiction",y:1994},{r:113,t:"Platoon",y:1986},{r:114,t:"Caché",y:2005},{r:115,t:"The Kid",y:1921},{r:116,t:"Cléo from 5 to 7",y:1962},{r:117,t:"Winter Light",y:1963},{r:118,t:"The General",y:1926},{r:119,t:"Apocalypse Now Redux",y:2001},{r:120,t:"Moonlight",y:2016},
+  {r:121,t:"All Quiet on the Western Front",y:1930},{r:122,t:"The Killing",y:1956},{r:123,t:"Burning",y:2018},{r:124,t:"Heat",y:1995},{r:125,t:"Nausicaä of the Valley of the Wind",y:1984},{r:126,t:"Certified Copy",y:2010},{r:127,t:"M",y:1931},{r:128,t:"Boyhood",y:2014},{r:129,t:"8½",y:1963},{r:130,t:"The Turin Horse",y:2011},
+  {r:131,t:"Kagemusha",y:1980},{r:132,t:"Blue Velvet",y:1986},{r:133,t:"Winter Sleep",y:2014},{r:134,t:"The Master",y:2012},{r:135,t:"Hiroshima mon amour",y:1959},{r:136,t:"The Sacrifice",y:1986},{r:137,t:"Through a Glass Darkly",y:1961},{r:138,t:"My Dinner with Andre",y:1981},{r:139,t:"Badlands",y:1973},{r:140,t:"Late Spring",y:1949},
+  {r:141,t:"The Zone of Interest",y:2023},{r:142,t:"Aguirre, the Wrath of God",y:1972},{r:143,t:"Vertigo",y:1958},{r:144,t:"Before Sunrise",y:1995},{r:145,t:"The Wild Bunch",y:1969},{r:146,t:"Roma",y:2018},{r:147,t:"The Elephant Man",y:1980},{r:148,t:"No Country for Old Men",y:2007},{r:149,t:"A Tale of Two Sisters",y:2003},{r:150,t:"Three Colors: Red",y:1994},
+  {r:151,t:"Werckmeister Harmonies",y:2000},{r:152,t:"Fitzcarraldo",y:1982},{r:153,t:"Ordet",y:1955},{r:154,t:"F for Fake",y:1973},{r:155,t:"The White Ribbon",y:2009},{r:156,t:"Project Hail Mary",y:2025},{r:157,t:"The Seventh Seal",y:1957},{r:158,t:"Metropolis",y:1927},{r:159,t:"Ugetsu",y:1953},{r:160,t:"The Lives of Others",y:2006},
+  {r:161,t:"Uncle Boonmee Who Can Recall His Past Lives",y:2010},{r:162,t:"Pickpocket",y:1959},{r:163,t:"A Clockwork Orange",y:1971},{r:164,t:"Amarcord",y:1973},{r:165,t:"Three Colors: Blue",y:1993},{r:166,t:"Wild at Heart",y:1990},{r:167,t:"Amour",y:2012},{r:168,t:"Pierrot le Fou",y:1965},{r:169,t:"Moonrise Kingdom",y:2012},{r:170,t:"The Umbrellas of Cherbourg",y:1964},
+  {r:171,t:"Midnight Cowboy",y:1969},{r:172,t:"Toni Erdmann",y:2016},{r:173,t:"Psycho",y:1960},{r:174,t:"Taste of Cherry",y:1997},{r:175,t:"L'Avventura",y:1960},{r:176,t:"The Double Life of Véronique",y:1991},{r:177,t:"Network",y:1976},{r:178,t:"The Conformist",y:1970},{r:179,t:"Contempt",y:1963},{r:180,t:"Rocco and His Brothers",y:1960},
+  {r:181,t:"Solaris",y:1972},{r:182,t:"Pan's Labyrinth",y:2006},{r:183,t:"Cries and Whispers",y:1972},{r:184,t:"Talk to Her",y:2002},{r:185,t:"Nashville",y:1975},{r:186,t:"Dancer in the Dark",y:2000},{r:187,t:"The Deer Hunter",y:1978},{r:188,t:"Brazil",y:1985},{r:189,t:"Léon: The Professional",y:1994},{r:190,t:"Fargo",y:1996},
+  {r:191,t:"Secrets & Lies",y:1996},{r:192,t:"The Great Dictator",y:1940},{r:193,t:"Rosemary's Baby",y:1968},{r:194,t:"Blue Is the Warmest Colour",y:2013},{r:195,t:"A City of Sadness",y:1989},{r:196,t:"The 400 Blows",y:1959},{r:197,t:"Nostalghia",y:1983},{r:198,t:"A Man Escaped",y:1956},{r:199,t:"Three Colors: White",y:1994},{r:200,t:"Army of Shadows",y:1969},
+  {r:201,t:"A Moment of Innocence",y:1996},{r:202,t:"Brokeback Mountain",y:2005},{r:203,t:"Anatomy of a Fall",y:2023},{r:204,t:"All Quiet on the Western Front",y:2022},{r:205,t:"Inland Empire",y:2006},{r:206,t:"Sans Soleil",y:1983},{r:207,t:"Letter from an Unknown Woman",y:1948},{r:208,t:"The Wages of Fear",y:1953},{r:209,t:"Still Walking",y:2008},{r:210,t:"The Night of the Hunter",y:1955},
+  {r:211,t:"The Conversation",y:1974},{r:212,t:"Waltz with Bashir",y:2008},{r:213,t:"Dead Ringers",y:1988},{r:214,t:"Buffalo '66",y:1998},{r:215,t:"The Earrings of Madame de...",y:1953},{r:216,t:"Days of Heaven",y:1978},{r:217,t:"The Discreet Charm of the Bourgeoisie",y:1972},{r:218,t:"Ali: Fear Eats the Soul",y:1974},{r:219,t:"The Florida Project",y:2017},{r:220,t:"Chungking Express",y:1994},
+  {r:221,t:"All That Jazz",y:1979},{r:222,t:"Lost in Translation",y:2003},{r:223,t:"Diabolique",y:1955},{r:224,t:"Titane",y:2021},{r:225,t:"All About My Mother",y:1999},{r:226,t:"Some Like It Hot",y:1959},{r:227,t:"First Reformed",y:2017},{r:228,t:"Mirror",y:1975},{r:229,t:"Midnight in Paris",y:2011},{r:230,t:"Boogie Nights",y:1997},
+  {r:231,t:"The Favourite",y:2018},{r:232,t:"Short Cuts",y:1993},{r:233,t:"Her",y:2013},{r:234,t:"Aftersun",y:2022},{r:235,t:"4 Months, 3 Weeks and 2 Days",y:2007},{r:236,t:"Children of Men",y:2006},{r:237,t:"Drive",y:2011},{r:238,t:"A Ghost Story",y:2017},{r:239,t:"Fallen Angels",y:1995},{r:240,t:"Amores Perros",y:2000},
+  {r:241,t:"The Witch",y:2015},{r:242,t:"The Truman Show",y:1998},{r:243,t:"Capernaum",y:2018},{r:244,t:"Howl's Moving Castle",y:2004},{r:245,t:"Y Tu Mamá También",y:2001},{r:246,t:"The Lighthouse",y:2019},{r:247,t:"Dogville",y:2003},{r:248,t:"Midsommar",y:2019},{r:249,t:"Hereditary",y:2018},{r:250,t:"Melancholia",y:2011},
+  {r:251,t:"A Prophet",y:2009},{r:252,t:"Inside Llewyn Davis",y:2013},{r:253,t:"Battleship Potemkin",y:1925},{r:254,t:"Blow-Up",y:1966},{r:255,t:"Ivan's Childhood",y:1962},{r:256,t:"Elephant",y:2003},{r:257,t:"Raging Bull",y:1980},{r:258,t:"Playtime",y:1967},{r:259,t:"Hunger",y:2008},{r:260,t:"Climax",y:2018},
+  {r:261,t:"I Was Born, But...",y:1932},{r:262,t:"Memories of Underdevelopment",y:1968},{r:263,t:"Spring, Summer, Fall, Winter... and Spring",y:2003},{r:264,t:"The Grapes of Wrath",y:1940},{r:265,t:"Daisies",y:1966},{r:266,t:"Wings of Desire",y:1987},{r:267,t:"Taxi Driver",y:1976},{r:268,t:"Monsieur Hulot's Holiday",y:1953},{r:269,t:"Beau Travail",y:1999},{r:270,t:"L'Eclisse",y:1962},
+  {r:271,t:"Hana-bi",y:1997},{r:272,t:"Kind Hearts and Coronets",y:1949},{r:273,t:"Viridiana",y:1961},{r:274,t:"Once Upon a Time in America",y:1984},{r:275,t:"La Strada",y:1954},{r:276,t:"Stroszek",y:1977},{r:277,t:"In a Lonely Place",y:1950},{r:278,t:"The Wicker Man",y:1973},{r:279,t:"Casablanca",y:1942},{r:280,t:"A Hard Day's Night",y:1964},
+  {r:281,t:"Claire's Knee",y:1970},{r:282,t:"Platform",y:2000},{r:283,t:"Cabaret",y:1972},{r:284,t:"The Virgin Spring",y:1960},{r:285,t:"El Sur",y:1983},{r:286,t:"The Spirit of the Beehive",y:1973},{r:287,t:"Barton Fink",y:1991},{r:288,t:"Happiness",y:1998},{r:289,t:"35 Shots of Rum",y:2008},{r:290,t:"Mother",y:2009},
+  {r:291,t:"The Kid with a Bike",y:2011},{r:292,t:"Hard to Be a God",y:2013},{r:293,t:"The Great Beauty",y:2013},{r:294,t:"Benedetta",y:2021},{r:295,t:"Code Unknown",y:2000},{r:296,t:"Umberto D.",y:1952},{r:297,t:"Kes",y:1969},{r:298,t:"Vivre Sa Vie",y:1962},{r:299,t:"I'm Still Here",y:2025},{r:300,t:"Minari",y:2020},
+  {r:301,t:"Nomadland",y:2020},{r:302,t:"The Holdovers",y:2023},{r:303,t:"The Social Network",y:2010},{r:304,t:"12 Years a Slave",y:2013},{r:305,t:"Mad Max: Fury Road",y:2015},{r:306,t:"The Grand Budapest Hotel",y:2014},{r:307,t:"Past Lives",y:2023},{r:308,t:"Everything Everywhere All at Once",y:2022},{r:309,t:"Oppenheimer",y:2023},{r:310,t:"Marriage Story",y:2019},
+  {r:311,t:"Once Upon a Time in Hollywood",y:2019},{r:312,t:"The Irishman",y:2019},{r:313,t:"Pain and Glory",y:2019},{r:314,t:"Knives Out",y:2019},{r:315,t:"Little Women",y:2019},{r:316,t:"The Farewell",y:2019},{r:317,t:"Uncut Gems",y:2019},{r:318,t:"Bacurau",y:2019},{r:319,t:"Another Round",y:2020},{r:320,t:"The Power of the Dog",y:2021},
+  {r:321,t:"Drive My Car",y:2021},{r:322,t:"Memoria",y:2021},{r:323,t:"The Worst Person in the World",y:2021},{r:324,t:"Wheel of Fortune and Fantasy",y:2021},{r:325,t:"Petite Maman",y:2021},{r:326,t:"Licorice Pizza",y:2021},{r:327,t:"Parallel Mothers",y:2021},{r:328,t:"Compartment No. 6",y:2021},{r:329,t:"Never Rarely Sometimes Always",y:2020},{r:330,t:"Quo Vadis, Aida?",y:2020},
+  {r:331,t:"First Cow",y:2019},{r:332,t:"Wolfwalkers",y:2020},{r:333,t:"Soul",y:2020},{r:334,t:"The Father",y:2020},{r:335,t:"Beginning",y:2020},{r:336,t:"Judas and the Black Messiah",y:2021},{r:337,t:"Shiva Baby",y:2020},{r:338,t:"Titane",y:2021},{r:339,t:"Red Rocket",y:2021},{r:340,t:"Spencer",y:2021},
+  {r:341,t:"C'mon C'mon",y:2021},{r:342,t:"Flee",y:2021},{r:343,t:"The Cameraman",y:1928},{r:344,t:"La Chimera",y:2023},{r:345,t:"Monster",y:2023},{r:346,t:"Showing Up",y:2022},{r:347,t:"Saint Omer",y:2022},{r:348,t:"Tár",y:2022},{r:349,t:"The Banshees of Inisherin",y:2022},{r:350,t:"Decision to Leave",y:2022},
+  {r:351,t:"EO",y:2022},{r:352,t:"The Quiet Girl",y:2022},{r:353,t:"Armageddon Time",y:2022},{r:354,t:"Bardo",y:2022},{r:355,t:"Close",y:2022},{r:356,t:"Women Talking",y:2022},{r:357,t:"Triangle of Sadness",y:2022},{r:358,t:"Argentina, 1985",y:2022},{r:359,t:"Broker",y:2022},{r:360,t:"The Eight Mountains",y:2022},
+  {r:361,t:"Corsage",y:2022},{r:362,t:"Holy Spider",y:2022},{r:363,t:"All the Beauty and the Bloodshed",y:2022},{r:364,t:"Pacifiction",y:2022},{r:365,t:"Leonor Will Never Die",y:2022},{r:366,t:"Hatching",y:2022},{r:367,t:"Crimes of the Future",y:2022},{r:368,t:"Nope",y:2022},{r:369,t:"The Northman",y:2022},{r:370,t:"RRR",y:2022},
+  {r:371,t:"Pearl",y:2022},{r:372,t:"Bones and All",y:2022},{r:373,t:"Barbarian",y:2022},{r:374,t:"X",y:2022},{r:375,t:"The Whale",y:2022},{r:376,t:"Causeway",y:2022},{r:377,t:"Return to Seoul",y:2022},{r:378,t:"Soft & Quiet",y:2022},{r:379,t:"After Yang",y:2021},{r:380,t:"Nitram",y:2021},
+  {r:381,t:"The Card Counter",y:2021},{r:382,t:"The Humans",y:2021},{r:383,t:"Bergman Island",y:2021},{r:384,t:"Titane",y:2021},{r:385,t:"The Souvenir Part II",y:2021},{r:386,t:"Pleasure",y:2021},{r:387,t:"The Lost Daughter",y:2021},{r:388,t:"Azor",y:2021},{r:389,t:"Preparations to Be Together for an Unknown Period of Time",y:2020},{r:390,t:"Night of the Kings",y:2020},
+  {r:391,t:"Days",y:2020},{r:392,t:"Herself",y:2020},{r:393,t:"Supernova",y:2020},{r:394,t:"One Night in Miami...",y:2020},{r:395,t:"Small Axe: Mangrove",y:2020},{r:396,t:"Small Axe: Lovers Rock",y:2020},{r:397,t:"Dear Comrades!",y:2020},{r:398,t:"Gunda",y:2020},{r:399,t:"Ammonite",y:2020},{r:400,t:"The Reason I Jump",y:2020},
+  {r:401,t:"Never Rarely Sometimes Always",y:2020},{r:402,t:"I'm Thinking of Ending Things",y:2020},{r:403,t:"Dick Johnson Is Dead",y:2020},{r:404,t:"Acasa, My Home",y:2020},{r:405,t:"My Donkey, My Lover & I",y:2020},{r:406,t:"Lovers Rock",y:2020},{r:407,t:"Collective",y:2019},{r:408,t:"The Invisible Man",y:2020},{r:409,t:"Possessor",y:2020},{r:410,t:"Bloody Nose, Empty Pockets",y:2020},
+  {r:411,t:"Stardust",y:2020},{r:412,t:"76 Days",y:2020},{r:413,t:"The Disciple",y:2020},{r:414,t:"Babyteeth",y:2019},{r:415,t:"Shithouse",y:2020},{r:416,t:"Zola",y:2020},{r:417,t:"Limbo",y:2020},{r:418,t:"A Sun",y:2019},{r:419,t:"La Llorona",y:2019},{r:420,t:"Bacurau",y:2019},
+  {r:421,t:"Bad Education",y:2019},{r:422,t:"The Assistant",y:2019},{r:423,t:"Driveways",y:2019},{r:424,t:"I Lost My Body",y:2019},{r:425,t:"Honey Boy",y:2019},{r:426,t:"Atlantics",y:2019},{r:427,t:"The Painted Bird",y:2019},{r:428,t:"Sorry We Missed You",y:2019},{r:429,t:"A Hidden Life",y:2019},{r:430,t:"The Lighthouse",y:2019},
+  {r:431,t:"Midsommar (Director's Cut)",y:2019},{r:432,t:"Once Upon a Time in Hollywood",y:2019},{r:433,t:"Marriage Story",y:2019},{r:434,t:"1917",y:2019},{r:435,t:"Klaus",y:2019},{r:436,t:"Portrait of a Lady on Fire",y:2019},{r:437,t:"Joker",y:2019},{r:438,t:"Ford v Ferrari",y:2019},{r:439,t:"Little Women",y:2019},{r:440,t:"The Farewell",y:2019},
+  {r:441,t:"Knives Out",y:2019},{r:442,t:"Parasite",y:2019},{r:443,t:"Pain and Glory",y:2019},{r:444,t:"Uncut Gems",y:2019},{r:445,t:"Hustlers",y:2019},{r:446,t:"The Irishman",y:2019},{r:447,t:"Jojo Rabbit",y:2019},{r:448,t:"Us",y:2019},{r:449,t:"Midsommar",y:2019},{r:450,t:"Ad Astra",y:2019},
+  {r:451,t:"High Life",y:2018},{r:452,t:"Burning",y:2018},{r:453,t:"Roma",y:2018},{r:454,t:"Cold War",y:2018},{r:455,t:"If Beale Street Could Talk",y:2018},{r:456,t:"The Favourite",y:2018},{r:457,t:"Shoplifters",y:2018},{r:458,t:"Capernaum",y:2018},{r:459,t:"Annihilation",y:2018},{r:460,t:"Hereditary",y:2018},
+  {r:461,t:"A Star Is Born",y:2018},{r:462,t:"First Reformed",y:2017},{r:463,t:"The Florida Project",y:2017},{r:464,t:"Get Out",y:2017},{r:465,t:"Call Me by Your Name",y:2017},{r:466,t:"Phantom Thread",y:2017},{r:467,t:"The Shape of Water",y:2017},{r:468,t:"Moonlight",y:2016},{r:469,t:"20th Century Women",y:2016},{r:470,t:"Manchester by the Sea",y:2016},
+  {r:471,t:"La La Land",y:2016},{r:472,t:"The Handmaiden",y:2016},{r:473,t:"Arrival",y:2016},{r:474,t:"Toni Erdmann",y:2016},{r:475,t:"Elle",y:2016},{r:476,t:"Mustang",y:2015},{r:477,t:"Mad Max: Fury Road",y:2015},{r:478,t:"Carol",y:2015},{r:479,t:"Son of Saul",y:2015},{r:480,t:"The Revenant",y:2015},
+  {r:481,t:"Wild Tales",y:2014},{r:482,t:"Boyhood",y:2014},{r:483,t:"Leviathan",y:2014},{r:484,t:"Two Days, One Night",y:2014},{r:485,t:"Ida",y:2013},{r:486,t:"The Act of Killing",y:2012},{r:487,t:"Holy Motors",y:2012},{r:488,t:"This Is Not a Film",y:2011},{r:489,t:"A Separation",y:2011},{r:490,t:"The Artist",y:2011},
+  {r:491,t:"Of Gods and Men",y:2010},{r:492,t:"The Social Network",y:2010},{r:493,t:"Uncle Boonmee Who Can Recall His Past Lives",y:2010},{r:494,t:"The White Ribbon",y:2009},{r:495,t:"A Prophet",y:2009},{r:496,t:"Inglourious Basterds",y:2009},{r:497,t:"The Hurt Locker",y:2008},{r:498,t:"The Cameraman",y:1928},{r:499,t:"The Cameraman",y:1928},{r:500,t:"Compartment No. 6",y:2021}
+];
+
+// Deduplicate
+const films = FILMS.filter((f,i,a) => a.findIndex(x=>x.r===f.r)===i);
+
+const STORAGE_KEY = "lbx_top500_v2";
+let watched = new Set();
+try { watched = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]")); } catch{}
+
+let currentFilter = "all";
+let currentSearch = "";
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...watched])); } catch{}
+}
+
+function updateProgress() {
+  const n = watched.size, total = films.length;
+  const pct = Math.round(n/total*100);
+  document.getElementById("progress-text").textContent = `${n} / ${total} — ${pct}%`;
+  document.getElementById("bar").style.width = pct + "%";
+  document.getElementById("footer-count").textContent = n;
+}
+
+function getFiltered() {
+  const q = currentSearch.toLowerCase();
+  return films.filter(f => {
+    const matchS = !q || f.t.toLowerCase().includes(q) || String(f.y).includes(q);
+    const matchF = currentFilter === "all" ? true
+      : currentFilter === "watched" ? watched.has(f.r)
+      : !watched.has(f.r);
+    return matchS && matchF;
+  });
+}
+
+function renderList() {
+  const list = document.getElementById("list");
+  const filtered = getFiltered();
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty">Aucun film trouvé.</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(f => {
+    const w = watched.has(f.r);
+    return `<div class="film-row${w?" watched":""}" data-rank="${f.r}">
+      <span class="rank">#${f.r}</span>
+      <div class="checkbox">
+        <svg class="checkmark" viewBox="0 0 12 9" fill="none">
+          <path d="M1 4L4.5 7.5L11 1" stroke="#0d1810" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="info">
+        <div class="title">${f.t}</div>
+        <div class="year">${f.y}</div>
+      </div>
+      ${w ? `<svg class="eye" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5C7 5 2.73 8.11 1 12c1.73 3.89 6 7 11 7s9.27-3.11 11-7c-1.73-3.89-6-7-11-7z" stroke="#00e054" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="#00e054" stroke-width="2"/></svg>` : ""}
+    </div>`;
+  }).join("");
+}
+
+// Delegation
+document.getElementById("list").addEventListener("click", e => {
+  const row = e.target.closest(".film-row");
+  if (!row) return;
+  const rank = +row.dataset.rank;
+  if (watched.has(rank)) watched.delete(rank); else watched.add(rank);
+  save();
+  updateProgress();
+  // Toggle class + re-render only if filter would change visibility
+  if (currentFilter === "all") {
+    row.classList.toggle("watched");
+    const cb = row.querySelector(".checkbox");
+    const hasW = row.classList.contains("watched");
+    cb.innerHTML = hasW ? `<svg class="checkmark" viewBox="0 0 12 9" fill="none"><path d="M1 4L4.5 7.5L11 1" stroke="#0d1810" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : "";
+    // update eye
+    const existingEye = row.querySelector(".eye");
+    if (hasW && !existingEye) {
+      row.insertAdjacentHTML("beforeend", `<svg class="eye" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5C7 5 2.73 8.11 1 12c1.73 3.89 6 7 11 7s9.27-3.11 11-7c-1.73-3.89-6-7-11-7z" stroke="#00e054" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="#00e054" stroke-width="2"/></svg>`);
+    } else if (!hasW && existingEye) existingEye.remove();
+    // rank color
+    row.querySelector(".rank").style.color = hasW ? "#00b23e" : "#3a5a4a";
+    row.querySelector(".title").style.color = hasW ? "#6aaa7a" : "#e8e0d0";
+    row.querySelector(".title").style.opacity = hasW ? ".7" : "1";
+  } else {
+    renderList();
+  }
+});
+
+document.getElementById("search").addEventListener("input", e => {
+  currentSearch = e.target.value;
+  renderList();
+});
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentFilter = btn.dataset.filter;
+    renderList();
+  });
+});
+
+updateProgress();
+renderList();
+
+// ── SERVICE WORKER ──
+if ("serviceWorker" in navigator) {
+  const swCode = `
+const CACHE = "lbx-v1";
+const URLS = [location.href];
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.add("/")));
+  self.skipWaiting();
+});
+self.addEventListener("fetch", e => {
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+    const clone = res.clone();
+    caches.open(CACHE).then(c => c.put(e.request, clone));
+    return res;
+  })));
+});`;
+  const blob = new Blob([swCode], {type:"application/javascript"});
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(()=>{});
+}
+</script>
+
+</body>
+</html>
